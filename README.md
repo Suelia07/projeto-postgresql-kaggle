@@ -170,6 +170,8 @@ Com base nos dados analisados:
 - O bloco mensal 11 apresentou a maior receita líquida, de aproximadamente R$ 207,57 milhões.
 - A categoria Jogos — PS3 apresentou a maior receita líquida.
 - A loja de ID 54 apresentou a maior variedade, com 10.428 itens distintos.
+- A categoria ID 30 (Игры PC - Стандартные издания) apresentou a maior quantidade de devoluções, com 442 unidades.
+- Entre as cinco categorias com mais devoluções, a categoria ID 23 (Игры - XBOX 360) ficou em quinto lugar, com 211 unidades.
 
 Os resultados detalhados estão apresentados no notebook, juntamente com as visualizações.
 
