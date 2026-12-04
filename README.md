@@ -1,22 +1,25 @@
-# Análise de Dados com Python [T8]
+
+# Análise de Dados com Python — Projeto T8
 
 ## 1. Sobre o projeto
 
-Este projeto tem como objetivo desenvolver um pipeline de dados utilizando Python e PostgreSQL, aplicando a arquitetura Medallion (Raw, Silver e Gold) para organizar, transformar e analisar dados de vendas.
+Este projeto tem como objetivo desenvolver um pipeline de análise de dados de vendas utilizando Python e PostgreSQL, aplicando a arquitetura Medallion (Raw, Silver e Gold).
 
-O trabalho utiliza dados da competição **Predict Future Sales**, disponibilizada na plataforma Kaggle.
+A análise busca identificar padrões de vendas, desempenho de lojas, produtos e categorias, além de observar o comportamento das devoluções.
 
-## 2. Fonte de dados
+## 2. Fonte dos dados
 
-- Plataforma: Kaggle
-- Competição: Predict Future Sales
-- Arquivos utilizados:
-  - `sales_train.csv`
-  - `items.csv`
-  - `item_categories.csv`
-  - `shops.csv`
+Os dados foram obtidos no Kaggle, por meio da competição:
 
-Foram considerados os primeiros 12 blocos mensais de vendas (`date_block_num` de 0 a 11).
+[Predict Future Sales](https://www.kaggle.com/competitions/competitive-data-science-predict-future-sales)
+
+Arquivos utilizados:
+- `sales_train.csv`
+- `items.csv`
+- `item_categories.csv`
+- `shops.csv`
+
+O escopo da análise considera os primeiros 12 blocos mensais, correspondentes aos valores de `date_block_num` de 0 a 11.
 
 ## 3. Tecnologias utilizadas
 
@@ -28,31 +31,41 @@ Foram considerados os primeiros 12 blocos mensais de vendas (`date_block_num` de
 - Psycopg2
 - KaggleHub
 - Jupyter Notebook
+- Git e GitHub
 
 ## 4. Arquitetura Medallion
 
 O projeto utiliza três camadas:
 
 - **Raw:** armazenamento dos dados originais, preservando os valores recebidos dos arquivos CSV.
-- **Silver:** limpeza, padronização, conversão de tipos e aplicação de relacionamentos e restrições.
-- **Gold:** organização dos dados para consultas analíticas e indicadores de negócio.
+- **Silver:** dados tratados, tipados e organizados em tabelas relacionais, com chaves primárias, chaves estrangeiras e restrições.
+- **Gold:** dados consolidados para análise, com indicadores de desempenho de vendas.
 
-### Fluxo de dados
+### Fluxo do projeto
 
 ```text
-Kaggle (CSV)
-     |
-     v
-   RAW
-     |
-     v
-  SILVER
-     |
-     v
-   GOLD
-     |
-     v
-Análises e gráficos
+Kaggle
+  |
+  v
+Extração com Python
+  |
+  v
+RAW
+  |
+  v
+Transformação e limpeza
+  |
+  v
+SILVER
+  |
+  v
+Agregações e consultas SQL
+  |
+  v
+GOLD
+  |
+  v
+Análise e visualização
 ```
 
 ## 5. Estrutura do projeto
@@ -81,98 +94,166 @@ projeto-postgresql-kaggle/
 └── README.md
 ```
 
-## 6. Processo de desenvolvimento
+## 6. Extração dos dados — Raw
 
-### Extração
+A extração é realizada pelo script `src/1_extrair.py`, utilizando a biblioteca KaggleHub.
 
-Os arquivos foram obtidos por meio da biblioteca KaggleHub. Os dados de vendas foram processados em blocos (*chunks*), considerando apenas os primeiros 12 meses.
+Os dados são carregados nas quatro tabelas Raw:
+- `raw_sales`
+- `raw_items`
+- `raw_categories`
+- `raw_shops`
 
-### Transformação
+O arquivo de vendas é processado em blocos (*chunks*), considerando somente os primeiros 12 meses.
 
-Na camada Silver foram realizadas conversões de tipos, padronização de nomes, validação de dados e aplicação de chaves primárias, estrangeiras e restrições.
+## 7. Transformação dos dados — Silver
 
-As quantidades negativas de vendas foram preservadas para representar devoluções.
+O script `src/2_transformar.py` realiza o tratamento dos dados e a carga das tabelas Silver.
 
-### Camada Gold
+Principais operações:
+- Conversão dos campos para os tipos adequados.
+- Tratamento de valores nulos e inválidos.
+- Remoção de espaços desnecessários nos nomes.
+- Eliminação de duplicidades conforme os critérios definidos nas consultas SQL.
+- Conversão das datas para o formato DATE.
+- Preservação das quantidades negativas, representando devoluções.
+- Organização das tabelas com chaves primárias e estrangeiras.
 
-Foram desenvolvidos:
+As tabelas Silver são:
+- `silver_shops`
+- `silver_categories`
+- `silver_items`
+- `silver_sales`
 
-- Tabela `gold_sales_monthly_shop`, com indicadores mensais por loja.
-- View `vw_gold_category_performance`, com indicadores de desempenho por categoria.
+## 8. Camada Gold
 
-As consultas utilizam relacionamentos entre tabelas e agregações para responder às perguntas de negócio.
+A camada Gold contém dados consolidados para facilitar as análises.
 
-## 7. Perguntas de negócio
+### Tabela gold_sales_monthly_shop
 
-Foram desenvolvidas seis análises:
+Armazena indicadores mensais por loja:
+- Receita líquida.
+- Unidades líquidas.
+- Quantidade de itens distintos.
 
-1. Quais são as cinco lojas com maior faturamento líquido?
+O preenchimento e a atualização dessa tabela são realizados automaticamente pelo script `src/2_transformar.py`, após a carga da camada Silver.
+
+### View vw_gold_category_performance
+
+Apresenta indicadores de desempenho por categoria, utilizando JOIN entre as tabelas Silver e agrupamento com GROUP BY.
+
+A View permite analisar:
+- Receita líquida por categoria.
+- Unidades líquidas.
+- Quantidade de unidades devolvidas.
+- Preço médio.
+
+## 9. Perguntas de negócio
+
+O projeto responde às seguintes perguntas:
+
+1. Quais são as cinco lojas com maior receita líquida?
 2. Quais são os dez produtos com maior quantidade líquida vendida?
-3. Qual foi o mês com maior faturamento líquido?
-4. Quais são as cinco categorias com maior faturamento líquido?
-5. Qual loja vendeu a maior variedade de produtos distintos?
-6. Quais categorias apresentaram mais devoluções?
+3. Qual foi o mês com maior receita líquida?
+4. Quais são as cinco categorias com maior receita líquida?
+5. Qual loja vendeu a maior variedade de produtos?
+6. Quais categorias apresentaram maior quantidade de devoluções?
 
-Os resultados e gráficos estão disponíveis no notebook `notebooks/3_analise.ipynb`.
+As consultas SQL e os gráficos correspondentes estão disponíveis no notebook `notebooks/3_analise.ipynb`.
 
-## 8. Principais resultados
+## 10. Resultados e principais descobertas
 
-- O bloco mensal 11 apresentou o maior faturamento líquido, de aproximadamente 207,57 milhões.
-- A loja de código 54 apresentou a maior variedade, com 10.428 itens distintos.
-- A categoria de código 19 (Jogos PS3) apresentou o maior faturamento líquido entre as categorias.
-- O produto de código 20949 apresentou a maior quantidade líquida vendida.
+Com base nos dados analisados:
 
-## 9. Configuração e execução
+- A loja de ID 31 apresentou a maior receita líquida.
+- O produto de ID 20949 apresentou a maior quantidade líquida vendida.
+- O bloco mensal 11 apresentou a maior receita líquida, de aproximadamente R$ 207,57 milhões.
+- A categoria Jogos — PS3 apresentou a maior receita líquida.
+- A loja de ID 54 apresentou a maior variedade, com 10.428 itens distintos.
 
-### Pré-requisitos
+Os resultados detalhados estão apresentados no notebook, juntamente com as visualizações.
 
-- Python instalado.
-- PostgreSQL instalado e em execução.
-- Acesso à competição Predict Future Sales no Kaggle.
+## 11. Como executar o projeto
 
-### Instalação
-
-Criar e ativar um ambiente virtual:
+### 1. Criar e ativar o ambiente virtual
 
 ```powershell
 python -m venv .venv
+```
+
+```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-Instalar as dependências:
+### 2. Instalar as dependências
 
 ```powershell
 pip install -r requirements.txt
 ```
 
-### Configuração das credenciais
+### 3. Configurar as variáveis de ambiente
 
-Criar um arquivo `.env` na raiz do projeto, utilizando `.env.example` como modelo.
+Criar um arquivo `.env` na raiz do projeto, utilizando `.env.example` como referência.
 
-Configurar as variáveis de conexão com PostgreSQL e o token de acesso ao Kaggle.
+Preencher as configurações de conexão com o PostgreSQL e o token de autenticação do Kaggle.
 
-Não compartilhar nem enviar o arquivo `.env` ao GitHub.
+Não compartilhar nem publicar esse arquivo.
 
-### Execução
+### 4. Criar as tabelas
 
-1. Executar o script SQL `sql/0_criar_banco.sql` para criar as tabelas.
-2. Executar o script `src/1_extrair.py` para extrair e carregar os dados na camada Raw.
-3. Executar o script `src/2_transformar.py` para realizar as transformações e carregar os dados na camada Silver.
-4. Executar as consultas de construção da camada Gold, conforme definidas no projeto.
-5. Abrir e executar o notebook `notebooks/3_analise.ipynb` para visualizar as análises e os gráficos.
+Executar o arquivo:
 
-## 10. Limitações e melhorias futuras
+```text
+sql/0_criar_banco.sql
+```
 
-- O projeto considera somente os primeiros 12 blocos mensais.
-- Os dados analisados estão limitados ao período selecionado.
-- Futuramente, o pipeline poderá ser ampliado para incluir todos os períodos disponíveis, automação de execução e novos indicadores de negócio.
+O script cria as estruturas das camadas Raw, Silver e Gold, incluindo a View.
 
-## 11. Segurança
+### 5. Extrair os dados
 
-As credenciais de acesso ao banco e ao Kaggle são armazenadas localmente no arquivo `.env`, que não deve ser enviado ao GitHub.
+Executar:
 
-O diretório do ambiente virtual e os dados brutos também são excluídos do versionamento por meio do `.gitignore`.
+```powershell
+python src/1_extrair.py
+```
 
-## 12. Conclusão
+### 6. Transformar os dados e popular a Gold
 
-O projeto permitiu aplicar conceitos de engenharia e análise de dados utilizando Python e PostgreSQL, desde a extração e transformação até a construção de indicadores e visualizações para apoiar a tomada de decisão.
+Executar:
+
+```powershell
+python src/2_transformar.py
+```
+
+Esse script realiza a transformação da camada Silver e atualiza automaticamente a tabela `gold_sales_monthly_shop`.
+
+### 7. Executar as análises
+
+Abrir o notebook:
+
+```text
+notebooks/3_analise.ipynb
+```
+
+Executar as células para consultar os dados, responder às perguntas de negócio e visualizar os gráficos.
+
+## 12. Segurança e boas práticas
+
+- Credenciais armazenadas em variáveis de ambiente.
+- Arquivo `.env` excluído do versionamento.
+- Ambiente virtual excluído do Git.
+- Dados brutos excluídos do repositório.
+- Uso de Git e GitHub para controle de versão.
+
+## 13. Limitações e melhorias futuras
+
+- Ampliar a análise para os demais períodos disponíveis.
+- Desenvolver novas métricas de desempenho.
+- Criar visualizações adicionais.
+- Automatizar a execução periódica do pipeline.
+
+## 14. Conclusão
+
+O projeto permitiu desenvolver um pipeline de dados utilizando Python e PostgreSQL, aplicando a arquitetura Medallion para organizar, transformar e analisar dados de vendas.
+
+A solução integra extração, tratamento, modelagem relacional e consolidação de indicadores, permitindo responder a perguntas de negócio por meio de consultas SQL e visualizações.

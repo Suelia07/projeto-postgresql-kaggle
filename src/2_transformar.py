@@ -136,6 +136,32 @@ def transformar_dados():
                 DO NOTHING;
             """)
 
+            # 5. Popular a tabela Gold com o resumo mensal por loja
+            cursor.execute("""
+                INSERT INTO gold_sales_monthly_shop (
+                    date_block_num,
+                    shop_id,
+                    receita_liquida,
+                    unidades_liquidas,
+                    itens_distintos
+                )
+                SELECT
+                    date_block_num,
+                    shop_id,
+                    SUM(receita_linha) AS receita_liquida,
+                    SUM(item_cnt_day) AS unidades_liquidas,
+                    COUNT(DISTINCT item_id) AS itens_distintos
+                FROM silver_sales
+                GROUP BY
+                    date_block_num,
+                    shop_id
+                ON CONFLICT (date_block_num, shop_id)
+                DO UPDATE SET
+                    receita_liquida = EXCLUDED.receita_liquida,
+                    unidades_liquidas = EXCLUDED.unidades_liquidas,
+                    itens_distintos = EXCLUDED.itens_distintos;
+            """)
+
         conexao.commit()
         print("Transformação concluída com sucesso!")
 
