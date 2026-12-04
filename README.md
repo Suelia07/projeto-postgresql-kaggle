@@ -70,10 +70,10 @@ projeto-postgresql-kaggle/
 │   ├── config.py
 │   ├── banco.py
 │   ├── 1_extrair.py
-│   └── transformar.py
+│   └── 2_transformar.py
 │
 ├── sql/
-│   └── criar_banco.sql
+│   └── 0_criar_banco.sql
 │
 ├── .env.example
 ├── .gitignore
@@ -155,10 +155,11 @@ Não compartilhar nem enviar o arquivo `.env` ao GitHub.
 
 ### Execução
 
-1. Executar o script SQL de criação das tabelas.
-2. Executar o script `src/1_extrair.py`.
-3. Executar o script `src/transformar.py`.
-4. Abrir e executar o notebook `notebooks/3_analise.ipynb`.
+1. Executar o script SQL `sql/0_criar_banco.sql` para criar as tabelas.
+2. Executar o script `src/1_extrair.py` para extrair e carregar os dados na camada Raw.
+3. Executar o script `src/2_transformar.py` para realizar as transformações e carregar os dados na camada Silver.
+4. Executar as consultas de construção da camada Gold, conforme definidas no projeto.
+5. Abrir e executar o notebook `notebooks/3_analise.ipynb` para visualizar as análises e os gráficos.
 
 ## 10. Limitações e melhorias futuras
 
