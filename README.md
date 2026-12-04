@@ -1,4 +1,3 @@
-
 # Análise de Dados com Python — Projeto T8
 
 ## 1. Sobre o projeto
@@ -114,10 +113,10 @@ Principais operações:
 - Conversão dos campos para os tipos adequados.
 - Tratamento de valores nulos e inválidos.
 - Remoção de espaços desnecessários nos nomes.
-- Eliminação de duplicidades conforme os critérios definidos nas consultas SQL.
 - Conversão das datas para o formato DATE.
 - Preservação das quantidades negativas, representando devoluções.
 - Organização das tabelas com chaves primárias e estrangeiras.
+- Agrupamento dos registros que possuem a mesma data, loja e item, somando as quantidades e calculando a média simples dos preços.
 
 As tabelas Silver são:
 - `silver_shops`
@@ -249,6 +248,16 @@ Executar as células para consultar os dados, responder às perguntas de negóci
 
 ## 13. Limitações e melhorias futuras
 
+Durante a validação dos dados, foram identificados alguns casos em que a agregação de registros com a mesma data, loja e item pode gerar diferenças entre a receita calculada na camada Silver e a soma das receitas dos registros originais.
+
+A regra atual agrupa esses registros utilizando a média simples dos preços e a soma das quantidades. Essa abordagem pode gerar diferenças quando existem preços distintos para o mesmo item ou quando vendas e devoluções se compensam na quantidade líquida.
+
+Um exemplo ocorre quando uma venda e uma devolução possuem a mesma quantidade absoluta, mas preços diferentes. Nesse caso, a quantidade líquida é zero, embora a receita líquida não seja necessariamente zero.
+
+Como melhorias futuras, recomenda-se:
+- Preservar a receita original de cada registro durante a agregação.
+- Revisar a modelagem da tabela Silver para representar corretamente vendas e devoluções compensadas.
+- Utilizar o cálculo da soma de `item_price * item_cnt_day` para preservar a receita original.
 - Ampliar a análise para os demais períodos disponíveis.
 - Desenvolver novas métricas de desempenho.
 - Criar visualizações adicionais.
@@ -259,3 +268,5 @@ Executar as células para consultar os dados, responder às perguntas de negóci
 O projeto permitiu desenvolver um pipeline de dados utilizando Python e PostgreSQL, aplicando a arquitetura Medallion para organizar, transformar e analisar dados de vendas.
 
 A solução integra extração, tratamento, modelagem relacional e consolidação de indicadores, permitindo responder a perguntas de negócio por meio de consultas SQL e visualizações.
+
+O desenvolvimento também possibilitou compreender a importância da qualidade dos dados, da integridade referencial e da interpretação correta de registros de devolução em análises de vendas.
